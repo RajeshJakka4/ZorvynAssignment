@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finance Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+  <div class="container mx-auto px-4 py-8 max-w-7xl">
+    <!-- Header -->
+    <header class="text-center mb-12">
+      <h1 class="text-5xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-4">
+        Finance Dashboard
+      </h1>
+      <p class="text-xl text-gray-600">Real-time insights into your financial data</p>
+    </header>
+
+    <!-- Auth Section -->
+    <div id="auth-section" class="bg-white rounded-2xl shadow-2xl p-8 max-w-md mx-auto mb-12">
+      <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Select User Role</h2>
+      <div class="space-y-3">
+        <button onclick="setUser(1, 'admin')" class="w-full bg-green-500 hover:bg-green-600 text-white py-3 px-6 rounded-xl font-semibold shadow-lg transition-all">
+          🛠️ Admin (Full Access)
+        </button>
+        <button onclick="setUser(2, 'analyst')" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 px-6 rounded-xl font-semibold shadow-lg transition-all">
+          📊 Analyst (Records + Insights)
+        </button>
+        <button onclick="setUser(3, 'viewer')" class="w-full bg-purple-500 hover:bg-purple-600 text-white py-3 px-6 rounded-xl font-semibold shadow-lg transition-all">
+          👁️ Viewer (Summary Only)
+        </button>
+      </div>
+      <p id="status" class="mt-4 text-center text-sm italic text-gray-500">Click a role to login and load dashboard</p>
+    </div>
+
+    <!-- Loading -->
+    <div id="loading" class="hidden text-center py-12">
+      <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      <p class="mt-4 text-lg text-gray-600">Loading dashboard data...</p>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+      <!-- Totals Card -->
+      <div class="bg-white rounded-3xl shadow-2xl p-8 col-span-1 lg:col-span-2">
+        <h2 class="text-3xl font-bold text-gray-800 mb-8 flex items-center">
+          💰 Financial Totals
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="text-center p-6 bg-gradient-to-br from-green-50 to-green-100 rounded-2xl">
+            <div class="text-4xl font-bold text-green-600 mb-2" id="total-income">$0</div>
+            <div class="text-lg text-gray-600">Total Income</div>
+          </div>
+          <div class="text-center p-6 bg-gradient-to-br from-red-50 to-red-100 rounded-2xl">
+            <div class="text-4xl font-bold text-red-600 mb-2" id="total-expenses">$0</div>
+            <div class="text-lg text-gray-600">Total Expenses</div>
+          </div>
+          <div class="text-center p-6 bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-2xl">
+            <div class="text-4xl font-bold text-indigo-600 mb-2" id="net-balance">$0</div>
+            <div class="text-lg text-gray-600 font-semibold">Net Balance</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div>
+        <div class="bg-white rounded-3xl shadow-2xl p-8 mb-8 h-96">
+          <h3 class="text-2xl font-bold text-gray-800 mb-6">📈 Category Breakdown</h3>
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+      <div>
+        <div class="bg-white rounded-3xl shadow-2xl p-8 mb-8 h-96">
+          <h3 class="text-2xl font-bold text-gray-800 mb-6">📊 Monthly Trends</h3>
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="lg:col-span-2">
+        <div class="bg-white rounded-3xl shadow-2xl p-8">
+          <h3 class="text-2xl font-bold text-gray-800 mb-6">⏰ Recent Activity</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b-2 border-gray-200">
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Date</th>
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Amount</th>
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Type</th>
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Category</th>
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Notes</th>
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Created By</th>
+                </tr>
+              </thead>
+              <tbody id="recentTableBody">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Records Table (Analyst+ only) -->
+      <div id="records-section" class="lg:col-span-2 hidden">
+        <div class="bg-white rounded-3xl shadow-2xl p-8">
+          <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center justify-between">
+            📋 Records 
+            <div class="text-sm text-gray-500">Page 1 of <span id="total-pages">1</span></div>
+          </h3>
+          <div class="overflow-x-auto mb-6">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b-2 border-gray-200">
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">ID</th>
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Amount</th>
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Type</th>
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Category</th>
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Date</th>
+                  <th class="text-left py-4 px-6 font-semibold text-gray-700">Notes</th>
+                </tr>
+              </thead>
+              <tbody id="recordsTableBody">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Alert -->
+    <div id="error-alert" class="hidden bg-red-100 border border-red-400 text-red-700 px-6 py-4 rounded-2xl max-w-2xl mx-auto mb-8">
+      <span id="error-message"></span>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
+
